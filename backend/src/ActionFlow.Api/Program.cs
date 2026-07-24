@@ -1,0 +1,32 @@
+using System.Text;
+using ActionFlow.Application;
+using ActionFlow.Api;
+using ActionFlow.Infrastructure;
+using FluentValidation;
+using Hangfire;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using Serilog;
+
+Log.Logger=new LoggerConfiguration().WriteTo.Console().CreateLogger();
+var builder=WebApplication.CreateBuilder(args); builder.Host.UseSerilog();
+var connection=builder.Configuration.GetConnectionString("Default") ?? throw new InvalidOperationException("ConnectionStrings:Default is required.");
+builder.Services.AddInfrastructure(connection);
+builder.Services.AddValidatorsFromAssemblyContaining<CreateProjectValidator>();
+builder.Services.AddControllers(); builder.Services.AddProblemDetails(); builder.Services.AddHealthChecks();
+builder.Services.AddSignalR(); builder.Services.AddEndpointsApiExplorer(); builder.Services.AddSwaggerGen(o=>{o.SwaggerDoc("v1",new OpenApiInfo{Title="ActionFlow API",Version="v1"});o.AddSecurityDefinition("Bearer",new OpenApiSecurityScheme{Type=SecuritySchemeType.Http,Scheme="bearer",BearerFormat="JWT"});});
+var key=builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is required.");
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o=>{o.TokenValidationParameters=new(){ValidateIssuer=true,ValidateAudience=true,ValidateLifetime=true,ValidateIssuerSigningKey=true,ValidIssuer="ActionFlow",ValidAudience="ActionFlow.Web",IssuerSigningKey=new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key))};o.Events=new(){OnMessageReceived=c=>{var token=c.Request.Query["access_token"];if(!string.IsNullOrEmpty(token)&&c.HttpContext.Request.Path.StartsWithSegments("/hubs"))c.Token=token;return Task.CompletedTask;}};});
+builder.Services.AddAuthorization(); builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins(builder.Configuration["Cors:Origin"]??"http://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddRateLimiter(o=>o.AddFixedWindowLimiter("api",x=>{x.PermitLimit=100;x.Window=TimeSpan.FromMinutes(1);}));
+builder.Services.AddHangfire(x=>x.UseSqlServerStorage(connection)); builder.Services.AddHangfireServer();
+var app=builder.Build();
+app.UseExceptionHandler(); app.UseSerilogRequestLogging(); app.UseCors(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
+app.Use(async(ctx,next)=>{ctx.Response.Headers["X-Content-Type-Options"]="nosniff";ctx.Response.Headers["X-Frame-Options"]="DENY";await next();});
+app.UseSwagger(); app.UseSwaggerUI(); app.MapControllers().RequireRateLimiting("api"); app.MapHealthChecks("/health");
+app.MapHub<UpdatesHub>("/hubs/updates"); app.MapHangfireDashboard("/hangfire",new DashboardOptions{Authorization=[new LocalDashboardAuthorization()]});
+using(var scope=app.Services.CreateScope()){var db=scope.ServiceProvider.GetRequiredService<ActionFlowDbContext>();var users=scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<AppUser>>();var seedPassword=builder.Configuration["Seed:AdminPassword"]??throw new InvalidOperationException("Seed:AdminPassword is required.");await Seed.InitializeAsync(db,users,seedPassword);}
+app.Run();
+public partial class Program { }

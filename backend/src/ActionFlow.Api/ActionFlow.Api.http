@@ -1,0 +1,6 @@
+@ActionFlow.Api_HostAddress = http://localhost:5207
+
+GET {{ActionFlow.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

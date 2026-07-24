@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ActionFlow.Api/ActionFlow.Api.csproj" />
+    <Project Path="src/ActionFlow.Application/ActionFlow.Application.csproj" />
+    <Project Path="src/ActionFlow.Domain/ActionFlow.Domain.csproj" />
+    <Project Path="src/ActionFlow.Infrastructure/ActionFlow.Infrastructure.csproj" />
+    <Project Path="src/ActionFlow.Worker/ActionFlow.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ActionFlow.ArchitectureTests/ActionFlow.ArchitectureTests.csproj" />
+    <Project Path="tests/ActionFlow.IntegrationTests/ActionFlow.IntegrationTests.csproj" />
+    <Project Path="tests/ActionFlow.UnitTests/ActionFlow.UnitTests.csproj" />
+  </Folder>
+</Solution>
