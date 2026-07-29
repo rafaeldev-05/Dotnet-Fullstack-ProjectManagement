@@ -34,6 +34,7 @@ public sealed class Project : Entity, IOrganizationOwned {
     public string Description { get; set; } = "";
     public ProjectStatus Status { get; private set; } = ProjectStatus.Draft;
     public Guid? ManagerId { get; set; }
+    public Guid? TeamId { get; set; }
     public DateTime? StartDate { get; set; }
     public DateTime? DueDate { get; set; }
     public decimal Budget { get; set; }
@@ -56,10 +57,16 @@ public sealed class Project : Entity, IOrganizationOwned {
         if (!allowed) throw new DomainException($"Transição de {Status} para {next} não permitida.");
         Status = next; StatusReason = reason; UpdatedAt = DateTime.UtcNow;
     }
+    public void Reopen(string reason) {
+        if(string.IsNullOrWhiteSpace(reason))throw new DomainException("A justification is required.");
+        Status=Status switch { ProjectStatus.Completed=>ProjectStatus.Active,ProjectStatus.Cancelled=>ProjectStatus.Draft,_=>throw new DomainException("Only completed or cancelled projects can be reopened.") };
+        StatusReason=reason;UpdatedAt=DateTime.UtcNow;
+    }
     public decimal Progress() { var considered = WorkItems.Where(x => x.Status != WorkItemStatus.Cancelled).ToList(); var total = considered.Sum(x => x.Weight); return total == 0 ? 0 : Math.Round(considered.Where(x => x.Status == WorkItemStatus.Done).Sum(x => x.Weight) / total * 100, 2); }
 }
 public sealed class ProjectMember : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid ProjectId { get; set; } public Guid UserId { get; set; } public string Role { get; set; } = "Member"; }
-public sealed class ProjectMilestone : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid ProjectId { get; set; } public string Name { get; set; } = ""; public DateTime DueDate { get; set; } }
+public sealed class ProjectMilestone : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid ProjectId { get; set; } public string Name { get; set; } = ""; public DateTime DueDate { get; set; } public int Position { get; set; } }
+public sealed class ProjectStatusHistory : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid ProjectId { get; set; } public ProjectStatus FromStatus { get; set; } public ProjectStatus ToStatus { get; set; } public string? Reason { get; set; } public Guid UserId { get; set; } }
 public sealed class WorkItem : Entity, IOrganizationOwned {
     public Guid OrganizationId { get; set; } public Guid ProjectId { get; set; } public Project? Project { get; set; }
     public string Title { get; set; } = ""; public string Description { get; set; } = "";
@@ -94,5 +101,5 @@ public sealed class Attachment : Entity, IOrganizationOwned { public Guid Organi
 public sealed class Notification : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid UserId { get; set; } public string Type { get; set; } = ""; public string Title { get; set; } = ""; public string Message { get; set; } = ""; public bool Read { get; set; } }
 public sealed class NotificationPreference : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid UserId { get; set; } public bool InApp { get; set; } = true; public bool Email { get; set; } public string Frequency { get; set; } = "Immediate"; }
 public sealed class RefreshToken : Entity { public Guid UserId { get; set; } public string TokenHash { get; set; } = ""; public DateTime ExpiresAt { get; set; } public DateTime? RevokedAt { get; set; } public Guid? ReplacedById { get; set; } }
-public sealed class AuditLog : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid? UserId { get; set; } public string Entity { get; set; } = ""; public string EntityId { get; set; } = ""; public string Operation { get; set; } = ""; public string? OldValues { get; set; } public string? NewValues { get; set; } public string? CorrelationId { get; set; } }
+public sealed class AuditLog : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid? UserId { get; set; } public string Entity { get; set; } = ""; public string EntityId { get; set; } = ""; public string Operation { get; set; } = ""; public string? OldValues { get; set; } public string? NewValues { get; set; } public string? Justification { get; set; } public string? CorrelationId { get; set; } public string? IpAddress { get; set; } public string? UserAgent { get; set; } }
 public sealed class GeneratedReport : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid UserId { get; set; } public string Type { get; set; } = ""; public string Format { get; set; } = ""; public string Status { get; set; } = "Pending"; public string? FilePath { get; set; } }

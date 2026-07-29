@@ -1,15 +1,36 @@
 using ActionFlow.Application;
 using ActionFlow.Domain;
-using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+
 namespace ActionFlow.Api.Controllers;
+
 [Authorize,ApiController,Route("api/v1/projects")]
-public sealed class ProjectsController(IActionFlowDb db,ICurrentOrganization org,IValidator<CreateProjectRequest> validator):ControllerBase {
- [Authorize(Policy=Permissions.ProjectsView),HttpGet] public async Task<IActionResult> List([FromQuery]string? search,CancellationToken ct){var q=db.Projects;if(!string.IsNullOrWhiteSpace(search))q=q.Where(x=>x.Name.Contains(search)||x.Code.Contains(search));return Ok(await q.OrderByDescending(x=>x.CreatedAt).Select(x=>new ProjectDto(x.Id,x.Code,x.Name,x.Description,x.Status,x.StartDate,x.DueDate,x.WorkItems.Where(w=>w.Status!=WorkItemStatus.Cancelled).Sum(w=>w.Weight)==0?0:x.WorkItems.Where(w=>w.Status==WorkItemStatus.Done).Sum(w=>w.Weight)/x.WorkItems.Where(w=>w.Status!=WorkItemStatus.Cancelled).Sum(w=>w.Weight)*100)).ToListAsync(ct));}
- [Authorize(Policy=Permissions.ProjectsCreate),HttpPost] public async Task<IActionResult> Create(CreateProjectRequest r,CancellationToken ct){var v=await validator.ValidateAsync(r,ct);if(!v.IsValid)return BadRequest(v.ToDictionary());var p=new Project{OrganizationId=org.Id,Code=r.Code,Name=r.Name,Description=r.Description,StartDate=r.StartDate,DueDate=r.DueDate,Budget=r.Budget};db.Add(p);await db.SaveChangesAsync(ct);return CreatedAtAction(nameof(Get),new{id=p.Id},new ProjectDto(p.Id,p.Code,p.Name,p.Description,p.Status,p.StartDate,p.DueDate,0));}
- [Authorize(Policy=Permissions.ProjectsView),HttpGet("{id:guid}")] public async Task<IActionResult> Get(Guid id,CancellationToken ct){var p=await db.Projects.Include(x=>x.WorkItems).FirstOrDefaultAsync(x=>x.Id==id,ct);return p is null?NotFound():Ok(new ProjectDto(p.Id,p.Code,p.Name,p.Description,p.Status,p.StartDate,p.DueDate,p.Progress()));}
- [Authorize(Policy=Permissions.ProjectsChangeStatus),HttpPost("{id:guid}/status")] public async Task<IActionResult> Status(Guid id,[FromBody]StatusRequest r,CancellationToken ct){var p=await db.Projects.Include(x=>x.WorkItems).Include(x=>x.Members).FirstOrDefaultAsync(x=>x.Id==id,ct);if(p is null)return NotFound();p.ChangeStatus(r.Status,r.Reason);await db.SaveChangesAsync(ct);return NoContent();}
- public record StatusRequest(ProjectStatus Status,string? Reason);
+public sealed class ProjectsController(IManagementService service):ControllerBase
+{
+ [Authorize(Policy=Permissions.ProjectsView),HttpGet] public async Task<IActionResult> List([FromQuery]PageRequest page,[FromQuery]ProjectStatus? status,CancellationToken ct)=>Ok(await service.ListProjectsAsync(page,status,ct));
+ [Authorize(Policy=Permissions.ProjectsView),HttpGet("{id:guid}")] public async Task<IActionResult> Get(Guid id,CancellationToken ct){var value=await service.GetProjectAsync(id,ct);return value is null?NotFound():Ok(value);}
+ [Authorize(Policy=Permissions.ProjectsCreate),HttpPost] public async Task<IActionResult> Create(SaveProjectRequest request,CancellationToken ct){var value=await service.CreateProjectAsync(request,ct);return CreatedAtAction(nameof(Get),new{id=value.Id},value);}
+ [Authorize(Policy=Permissions.ProjectsUpdate),HttpPut("{id:guid}")] public async Task<IActionResult> Update(Guid id,SaveProjectRequest request,CancellationToken ct)=>Ok(await service.UpdateProjectAsync(id,request,ct));
+ [Authorize(Policy=Permissions.ProjectsDelete),HttpDelete("{id:guid}")] public async Task<IActionResult> Delete(Guid id,[FromQuery]uint version,CancellationToken ct){await service.DeleteProjectAsync(id,version,ct);return NoContent();}
+ [Authorize(Policy=Permissions.ProjectsChangeStatus),HttpPost("{id:guid}/status")] public async Task<IActionResult> Status(Guid id,TransitionProjectRequest request,CancellationToken ct){await service.TransitionProjectAsync(id,request,ct);return NoContent();}
+ [Authorize(Policy=Permissions.ProjectsReopen),HttpPost("{id:guid}/reopen")] public async Task<IActionResult> Reopen(Guid id,ReopenProjectRequest request,CancellationToken ct){await service.ReopenProjectAsync(id,request,ct);return NoContent();}
+}
+
+[Authorize(Policy=Permissions.ProjectsManageMembers),ApiController,Route("api/v1/projects/{projectId:guid}/members")]
+public sealed class ProjectMembersController(IManagementService service):ControllerBase
+{
+ [HttpGet]public async Task<IActionResult> List(Guid projectId,CancellationToken ct)=>Ok(await service.ListProjectMembersAsync(projectId,ct));
+ [HttpPost]public async Task<IActionResult> Add(Guid projectId,ProjectMemberRequest request,CancellationToken ct){await service.AddProjectMemberAsync(projectId,request,ct);return NoContent();}
+ [HttpPut("{id:guid}")]public async Task<IActionResult> Update(Guid projectId,Guid id,ProjectMemberRequest request,CancellationToken ct){await service.UpdateProjectMemberAsync(projectId,id,request,ct);return NoContent();}
+ [HttpDelete("{id:guid}")]public async Task<IActionResult> Remove(Guid projectId,Guid id,[FromQuery]uint version,CancellationToken ct){await service.RemoveProjectMemberAsync(projectId,id,version,ct);return NoContent();}
+}
+
+[Authorize(Policy=Permissions.ProjectsUpdate),ApiController,Route("api/v1/projects/{projectId:guid}/milestones")]
+public sealed class MilestonesController(IManagementService service):ControllerBase
+{
+ [HttpGet]public async Task<IActionResult> List(Guid projectId,CancellationToken ct)=>Ok(await service.ListMilestonesAsync(projectId,ct));
+ [HttpPost]public async Task<IActionResult> Create(Guid projectId,SaveMilestoneRequest request,CancellationToken ct){var value=await service.CreateMilestoneAsync(projectId,request,ct);return Created("",value);}
+ [HttpPut("{id:guid}")]public async Task<IActionResult> Update(Guid projectId,Guid id,SaveMilestoneRequest request,CancellationToken ct)=>Ok(await service.UpdateMilestoneAsync(projectId,id,request,ct));
+ [HttpDelete("{id:guid}")]public async Task<IActionResult> Delete(Guid projectId,Guid id,[FromQuery]uint version,CancellationToken ct){await service.DeleteMilestoneAsync(projectId,id,version,ct);return NoContent();}
 }

@@ -13,12 +13,17 @@ public sealed class AppUser : IdentityUser<Guid> { public string DisplayName { g
 public sealed class CurrentOrganization(IHttpContextAccessor accessor) : ICurrentOrganization {
     public Guid Id => Guid.TryParse(accessor.HttpContext?.User.FindFirstValue("org"), out var id) ? id : Guid.Empty;
 }
+public sealed class CurrentUser(IHttpContextAccessor accessor) : ICurrentUser {
+    public Guid Id => Guid.TryParse(accessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier),out var id)?id:Guid.Empty;
+    public bool IsAuthenticated => accessor.HttpContext?.User.Identity?.IsAuthenticated==true;
+}
 public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> options, ICurrentOrganization current) : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IActionFlowDb {
     public DbSet<Organization> Organizations => Set<Organization>(); public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
     public new DbSet<Role> Roles => Set<Role>(); public DbSet<Permission> Permissions => Set<Permission>(); public DbSet<RolePermission> RolePermissions => Set<RolePermission>(); public new DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<Team> Teams => Set<Team>(); public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<Project> ProjectSet => Set<Project>(); public IQueryable<Project> Projects => ProjectSet;
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>(); public DbSet<ProjectMilestone> ProjectMilestones => Set<ProjectMilestone>();
+    public DbSet<ProjectStatusHistory> ProjectStatusHistories => Set<ProjectStatusHistory>();
     public DbSet<WorkItem> WorkItemSet => Set<WorkItem>(); public IQueryable<WorkItem> WorkItems => WorkItemSet;
     public DbSet<WorkItemAssignee> WorkItemAssignees => Set<WorkItemAssignee>(); public DbSet<WorkItemDependency> WorkItemDependencies => Set<WorkItemDependency>();
     public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>(); public DbSet<TimeEntry> TimeEntries => Set<TimeEntry>();
@@ -52,6 +57,7 @@ public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> op
         b.Entity<Project>().ToTable("projects");
         b.Entity<ProjectMember>().ToTable("project_members");
         b.Entity<ProjectMilestone>().ToTable("project_milestones");
+        b.Entity<ProjectStatusHistory>().ToTable("project_status_history");
         b.Entity<WorkItem>().ToTable("work_items");
         b.Entity<WorkItemAssignee>().ToTable("work_item_assignees");
         b.Entity<WorkItemDependency>().ToTable("work_item_dependencies");
@@ -103,12 +109,14 @@ public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> op
 public static class DependencyInjection {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connection) {
         services.AddHttpContextAccessor(); services.AddScoped<ICurrentOrganization,CurrentOrganization>();
+        services.AddScoped<ICurrentUser,CurrentUser>();
         services.AddDbContext<ActionFlowDbContext>(o=>o
             .UseNpgsql(connection, x=>x.MigrationsAssembly(typeof(ActionFlowDbContext).Assembly.FullName)));
         services.AddScoped<IActionFlowDb>(x=>x.GetRequiredService<ActionFlowDbContext>());
         services.AddScoped<IAuthService,AuthService>();
         services.AddScoped<IOrganizationAccessValidator,OrganizationAccessValidator>();
         services.AddScoped<IPermissionEvaluator,PermissionEvaluator>();
+        services.AddScoped<IManagementService,ManagementService>();
         services.AddIdentityCore<AppUser>(o=>{o.Password.RequiredLength=8;o.Lockout.MaxFailedAccessAttempts=5;o.User.RequireUniqueEmail=true;})
             .AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<ActionFlowDbContext>().AddSignInManager().AddDefaultTokenProviders();
         return services;

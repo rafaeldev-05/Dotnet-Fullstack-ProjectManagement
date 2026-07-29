@@ -28,13 +28,21 @@ var app=builder.Build();
 app.UseExceptionHandler(); app.Use(async (context, next) => {
     try {
         await next();
+    } catch (ApplicationConflictException ex) {
+        context.Response.StatusCode=StatusCodes.Status409Conflict;
+        await Results.Problem(statusCode:409,title:"Conflict",detail:ex.Message,extensions:new Dictionary<string,object?>{{"code",ex.Code}}).ExecuteAsync(context);
     } catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) {
         context.Response.StatusCode=StatusCodes.Status409Conflict;
         await Results.Problem(
             statusCode:StatusCodes.Status409Conflict,
             title:"Concurrency conflict",
-            detail:"The resource was modified by another request. Reload it and retry.")
+            detail:"The resource was modified by another request. Reload it and retry.",
+            extensions:new Dictionary<string,object?>{{"code","CONCURRENCY_CONFLICT"}})
             .ExecuteAsync(context);
+    } catch (ApplicationValidationException ex) {
+        await Results.Problem(statusCode:400,title:"Validation failed",detail:ex.Message,extensions:new Dictionary<string,object?>{{"code",ex.Code}}).ExecuteAsync(context);
+    } catch (KeyNotFoundException) {
+        await Results.Problem(statusCode:404,title:"Resource not found",extensions:new Dictionary<string,object?>{{"code","RESOURCE_NOT_FOUND"}}).ExecuteAsync(context);
     }
 }); app.UseSerilogRequestLogging(); app.UseCors(); app.UseRateLimiter(); app.UseAuthentication();
 app.Use(async (context, next) => {

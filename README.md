@@ -178,7 +178,7 @@ Still planned or incomplete:
 - Validated Entity Framework migrations
 - End-to-end container and workflow validation
 
-See [docs/auditoria-implementacao.md](docs/auditoria-implementacao.md) for the detailed implementation audit.
+See [docs/implementation-audit.md](docs/implementation-audit.md) for the detailed implementation audit.
 
 ## Security
 
@@ -190,14 +190,12 @@ See [docs/auditoria-implementacao.md](docs/auditoria-implementacao.md) for the d
 
 ## Documentation
 
-- [Architecture](docs/arquitetura.md)
-- [Implementation audit](docs/auditoria-implementacao.md)
-- [Data model](docs/modelo-de-dados.md)
-- [Business rules](docs/regras-de-negocio.md)
+- [Architecture](docs/architecture.md)
+- [Implementation audit](docs/implementation-audit.md)
+- [Data model](docs/data-model.md)
+- [Business rules](docs/business-rules.md)
 - [API endpoints](docs/endpoints.md)
-- [Local execution](docs/execucao-local.md)
-
-Some documents are still written in Portuguese and will be translated separately.
+- [Local development](docs/local-development.md)
 
 ## Roadmap
 
