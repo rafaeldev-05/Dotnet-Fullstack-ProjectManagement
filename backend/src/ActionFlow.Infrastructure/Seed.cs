@@ -5,8 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace ActionFlow.Infrastructure;
 public static class Seed {
     public static async Task InitializeAsync(ActionFlowDbContext db, UserManager<AppUser> users, string password) {
-        if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
-        else await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
         if (await db.Organizations.AnyAsync()) return;
         var org=new Organization{Name="ActionFlow Demo",Slug="actionflow-demo"}; db.Add(org);
         var user=new AppUser{Id=Guid.NewGuid(),UserName="admin@actionflow.local",Email="admin@actionflow.local",DisplayName="Administrador Demo",EmailConfirmed=true};

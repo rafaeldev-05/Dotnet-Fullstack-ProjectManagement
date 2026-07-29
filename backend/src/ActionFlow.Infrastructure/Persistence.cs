@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ActionFlow.Infrastructure;
@@ -40,7 +41,7 @@ public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> op
             method.Invoke(this, [b]);
         }
         foreach (var type in entityTypes) {
-            b.Entity(type).Property(nameof(Entity.RowVersion)).IsRowVersion();
+            b.Entity(type).Property(nameof(Entity.Version)).IsRowVersion();
             if (!typeof(IOrganizationOwned).IsAssignableFrom(type)) b.Entity(type).HasQueryFilter(BuildSoftDeleteFilter(type));
         }
         b.Entity<Organization>().HasIndex(x=>x.Slug).IsUnique();
@@ -48,7 +49,10 @@ public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> op
         b.Entity<Project>().HasIndex(x=>new{x.OrganizationId,x.Code}).IsUnique();
         b.Entity<Project>().Property(x=>x.Budget).HasPrecision(18,2);
         b.Entity<WorkItem>().Property(x=>x.EstimatedHours).HasPrecision(9,2);
+        b.Entity<WorkItem>().Property(x=>x.ActualHours).HasPrecision(9,2);
+        b.Entity<WorkItem>().Property(x=>x.Weight).HasPrecision(9,2);
         b.Entity<ActionPlanItem>().Property(x=>x.HowMuch).HasPrecision(18,2);
+        b.Entity<ActionPlanItem>().Property(x=>x.ActualCost).HasPrecision(18,2);
         b.Entity<WorkItem>().HasOne(x=>x.Project).WithMany(x=>x.WorkItems).HasForeignKey(x=>x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<ProjectMember>().HasIndex(x=>new{x.ProjectId,x.UserId}).IsUnique();
         b.Entity<KanbanBoard>().HasIndex(x=>x.ProjectId).IsUnique();
@@ -62,10 +66,25 @@ public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> op
 public static class DependencyInjection {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connection) {
         services.AddHttpContextAccessor(); services.AddScoped<ICurrentOrganization,CurrentOrganization>();
-        services.AddDbContext<ActionFlowDbContext>(o=>o.UseSqlServer(connection, x=>x.MigrationsAssembly(typeof(ActionFlowDbContext).Assembly.FullName)));
+        services.AddDbContext<ActionFlowDbContext>(o=>o.UseNpgsql(connection, x=>x.MigrationsAssembly(typeof(ActionFlowDbContext).Assembly.FullName)));
         services.AddScoped<IActionFlowDb>(x=>x.GetRequiredService<ActionFlowDbContext>());
         services.AddIdentityCore<AppUser>(o=>{o.Password.RequiredLength=8;o.Lockout.MaxFailedAccessAttempts=5;o.User.RequireUniqueEmail=true;})
             .AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<ActionFlowDbContext>().AddSignInManager().AddDefaultTokenProviders();
         return services;
+    }
+}
+
+public sealed class DesignTimeActionFlowDbContextFactory : IDesignTimeDbContextFactory<ActionFlowDbContext> {
+    public ActionFlowDbContext CreateDbContext(string[] args) {
+        var connection = Environment.GetEnvironmentVariable("ACTIONFLOW_CONNECTION_STRING")
+            ?? "Host=localhost;Port=5436;Database=actionflow;Username=actionflow;Password=design-time-only";
+        var options = new DbContextOptionsBuilder<ActionFlowDbContext>()
+            .UseNpgsql(connection, x=>x.MigrationsAssembly(typeof(ActionFlowDbContext).Assembly.FullName))
+            .Options;
+        return new ActionFlowDbContext(options, new DesignTimeOrganization());
+    }
+
+    private sealed class DesignTimeOrganization : ICurrentOrganization {
+        public Guid Id => Guid.Empty;
     }
 }

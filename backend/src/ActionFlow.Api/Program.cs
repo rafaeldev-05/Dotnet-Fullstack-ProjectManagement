@@ -4,6 +4,7 @@ using ActionFlow.Api;
 using ActionFlow.Infrastructure;
 using FluentValidation;
 using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
@@ -21,9 +22,20 @@ var key=builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException(
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o=>{o.TokenValidationParameters=new(){ValidateIssuer=true,ValidateAudience=true,ValidateLifetime=true,ValidateIssuerSigningKey=true,ValidIssuer="ActionFlow",ValidAudience="ActionFlow.Web",IssuerSigningKey=new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key))};o.Events=new(){OnMessageReceived=c=>{var token=c.Request.Query["access_token"];if(!string.IsNullOrEmpty(token)&&c.HttpContext.Request.Path.StartsWithSegments("/hubs"))c.Token=token;return Task.CompletedTask;}};});
 builder.Services.AddAuthorization(); builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins(builder.Configuration["Cors:Origin"]??"http://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 builder.Services.AddRateLimiter(o=>o.AddFixedWindowLimiter("api",x=>{x.PermitLimit=100;x.Window=TimeSpan.FromMinutes(1);}));
-builder.Services.AddHangfire(x=>x.UseSqlServerStorage(connection)); builder.Services.AddHangfireServer();
+builder.Services.AddHangfire(x=>x.UsePostgreSqlStorage(o=>o.UseNpgsqlConnection(connection))); builder.Services.AddHangfireServer();
 var app=builder.Build();
-app.UseExceptionHandler(); app.UseSerilogRequestLogging(); app.UseCors(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
+app.UseExceptionHandler(); app.Use(async (context, next) => {
+    try {
+        await next();
+    } catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException) {
+        context.Response.StatusCode=StatusCodes.Status409Conflict;
+        await Results.Problem(
+            statusCode:StatusCodes.Status409Conflict,
+            title:"Concurrency conflict",
+            detail:"The resource was modified by another request. Reload it and retry.")
+            .ExecuteAsync(context);
+    }
+}); app.UseSerilogRequestLogging(); app.UseCors(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
 app.Use(async(ctx,next)=>{ctx.Response.Headers["X-Content-Type-Options"]="nosniff";ctx.Response.Headers["X-Frame-Options"]="DENY";await next();});
 app.UseSwagger(); app.UseSwaggerUI(); app.MapControllers().RequireRateLimiting("api"); app.MapHealthChecks("/health");
 app.MapHub<UpdatesHub>("/hubs/updates"); app.MapHangfireDashboard("/hangfire",new DashboardOptions{Authorization=[new LocalDashboardAuthorization()]});

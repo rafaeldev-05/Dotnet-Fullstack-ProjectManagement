@@ -23,7 +23,7 @@ Docker Desktop is not running and its WSL data disk occupies approximately
 | Solution structure | Partial | Project references follow the intended direction. API responsibilities are not separated into application services. |
 | Domain model | Partial | Required entity names exist, but many entities are anemic and critical invariants are missing. |
 | Application layer | Structured only | Contains DTOs, validators, and a thin database abstraction; no use cases or application services. |
-| Infrastructure layer | Partial | SQL Server, Identity, EF Core, and initial mappings exist. Mapping coverage and operational contexts are unsafe/incomplete. |
+| Infrastructure layer | Partial | PostgreSQL 16, Npgsql, Identity, EF Core, and an initial migration exist. Mapping coverage and operational contexts remain incomplete. |
 | API | Partial | Four controller files expose a small vertical slice. Most required controllers and operations are missing. |
 | Worker | Structured only | Default timed logging loop; no Hangfire server or application jobs. |
 | Migrations | Missing | No migration or model snapshot exists. Seed falls back to `EnsureCreated`. |
@@ -47,9 +47,9 @@ Docker Desktop is not running and its WSL data disk occupies approximately
 | Audit trail | Structured only | Entity only; no automatic capture or query endpoint. |
 | Security and observability | Partial | JWT validation, CORS, rate limiting, headers, Serilog, and Problem Details are initial. Correlation IDs, database health, safe exception mapping, upload security, and protected production Hangfire access are incomplete. |
 | Unit tests | Partial | Four domain tests exist. Required rule coverage is missing. |
-| Integration tests | Missing | Only an empty template test exists; Testcontainers is not configured. |
+| Integration tests | Partial | Two real PostgreSQL tests cover tenant isolation and `xmin` concurrency; broader API coverage is still missing. |
 | Architecture tests | Missing | Only an empty template test exists. |
-| Docker backend | Partial | SQL Server, API, and Worker services are declared. Full runtime validation has not occurred. |
+| Docker backend | Partial | A dedicated PostgreSQL service, API, and Worker are declared. Full runtime validation is pending. |
 | GitHub readiness | Partial | Basic ignore rules exist. `.gitattributes`, `.editorconfig`, CI, Dependabot, contribution, and security files are missing. |
 | Documentation | Partial | Existing documentation describes the slice but uses mixed languages and contains encoding damage. |
 
@@ -87,14 +87,18 @@ Docker Desktop is not running and its WSL data disk occupies approximately
 | Architecture tests | One empty template test passed; this is not meaningful validation. |
 | Package vulnerability audit | No known vulnerable direct or transitive packages were reported by configured NuGet sources. |
 | Package outdated audit | Patch/minor updates are available; no indiscriminate upgrade was performed. |
-| Entity Framework CLI | Blocked: `dotnet-ef` is not installed. |
+| Entity Framework CLI | Complete: `dotnet-ef` 10.0.10 is pinned as a local repository tool. |
+| PostgreSQL migration | Complete: `InitialPostgreSql` created 38 public tables in a new empty ActionFlow database. |
 | Docker availability | Docker Engine 28.0.4 responded. |
-| Docker validation/build | Blocked by insufficient safe disk capacity before image builds or SQL Server validation. |
+| PostgreSQL container | Complete: dedicated `actionflow-postgres` is healthy on port 5436 with `actionflow_postgres_data`. |
+| API database validation | Complete: API ran outside Docker, applied the idempotent seed, served health and Swagger with HTTP 200, and issued login tokens. |
+| PostgreSQL integration tests | Complete: tenant query-filter isolation and `xmin` optimistic concurrency tests passed. |
+| API and Worker images | Not built during this migration to minimize disk consumption. |
 
 After the baseline, drive C had approximately 2.34 GiB free. Read-only Docker
 inspection reported 3.061 GB of build cache and 3.575 GB of image data as
 reclaimable. No prune, image removal, container removal, volume removal, or VHDX
 operation was performed. Continuing with tool installation and backend container
 builds safely requires disk cleanup authorization first; at least 10 GiB free is
-recommended, with 15–20 GiB preferred for SQL Server and repeated multi-stage
+recommended, with 15–20 GiB preferred for repeated multi-stage
 builds.

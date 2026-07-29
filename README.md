@@ -2,14 +2,14 @@
 
 ActionFlow is a multi-organization platform for managing projects, tasks, Kanban boards, and 5W2H action plans.
 
-The current implementation is an initial vertical slice rather than a production-ready release. It includes JWT authentication with refresh tokens, organization-level data isolation, projects, work items, a dashboard, notifications, comments, Hangfire and SignalR configuration, SQL Server persistence, and a responsive web interface.
+The current implementation is an initial vertical slice rather than a production-ready release. It includes JWT authentication with refresh tokens, organization-level data isolation, projects, work items, a dashboard, notifications, comments, Hangfire and SignalR configuration, PostgreSQL persistence, and a responsive web interface.
 
 ## Technology stack
 
 ### Backend
 
 - .NET 10 and ASP.NET Core
-- Entity Framework Core and SQL Server
+- Entity Framework Core 10 with Npgsql and PostgreSQL 16
 - ASP.NET Core Identity
 - JWT authentication and refresh-token rotation
 - FluentValidation
@@ -33,7 +33,7 @@ The backend follows Clean Architecture principles:
 
 - `ActionFlow.Domain` contains entities, enums, and business invariants.
 - `ActionFlow.Application` contains contracts, DTOs, and validation rules.
-- `ActionFlow.Infrastructure` provides Entity Framework Core, Identity, SQL Server persistence, and seed data.
+- `ActionFlow.Infrastructure` provides Entity Framework Core, Identity, PostgreSQL persistence, migrations, and seed data.
 - `ActionFlow.Api` exposes the REST API, Swagger, SignalR hub, health endpoint, and Hangfire dashboard.
 - `ActionFlow.Worker` is reserved for background processing.
 
@@ -104,7 +104,7 @@ npm ci
 npm run dev
 ```
 
-The frontend is available at `http://localhost:5173`. Authentication and application data require the API and SQL Server to be running.
+The frontend is available at `http://localhost:5173`. Authentication and application data require the API and PostgreSQL to be running.
 
 To create a production build:
 
@@ -133,7 +133,8 @@ The development administrator account is:
 
 Never use the example passwords or JWT keys in production.
 
-Database migrations are part of the ongoing foundation work and must be generated and validated before treating the application as production-ready.
+The initial PostgreSQL migration is stored in `ActionFlow.Infrastructure/Migrations`.
+Set `ACTIONFLOW_CONNECTION_STRING` before running `dotnet tool run dotnet-ef database update`.
 
 ## Current status
 
@@ -147,7 +148,7 @@ Implemented or partially implemented:
 - Comments and notifications
 - Initial 5W2H action-plan queries
 - SignalR and Hangfire infrastructure
-- SQL Server and Docker Compose configuration
+- PostgreSQL 16 and Docker Compose configuration
 - Unit tests for core domain rules
 
 Still planned or incomplete:
@@ -195,7 +196,7 @@ The next milestones are:
 2. Migrate the frontend to React with the required application libraries.
 3. Complete the remaining backend modules and authorization policies.
 4. Add unit, integration, architecture, and end-to-end coverage.
-5. Validate the complete environment with Docker, SQL Server, seed data, Hangfire, SignalR, reports, and file handling.
+5. Validate the complete environment with Docker, PostgreSQL, seed data, Hangfire, SignalR, reports, and file handling.
 
 ## License
 

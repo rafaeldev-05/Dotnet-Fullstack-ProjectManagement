@@ -1,5 +1,16 @@
-# Arquitetura
+# Architecture
 
-Domain concentra entidades e invariantes; Application publica DTOs, portas e validações; Infrastructure integra SQL Server e Identity; API expõe Controllers/hubs; Worker processa jobs.
+Domain contains entities and invariants; Application publishes DTOs, ports, and
+validation; Infrastructure integrates PostgreSQL, Entity Framework Core, and
+Identity; API exposes controllers and hubs; Worker hosts Hangfire processing.
 
-Multi-tenancy é por linha: JWT contém `org`, `CurrentOrganization` lê a claim e filtros EF restringem `IOrganizationOwned`. Access tokens duram 15 minutos; refresh tokens aleatórios têm só o hash persistido e são invalidados ao rotacionar. Hangfire usa SQL Server e SignalR separa grupos de projeto.
+Multi-tenancy is row-based: the JWT contains the `org` claim,
+`CurrentOrganization` reads that claim, and Entity Framework filters
+`IOrganizationOwned` entities.
+
+PostgreSQL optimistic concurrency uses each table's `xmin` system column through
+the domain `Version` property. Persisted `DateTime` values use PostgreSQL
+`timestamp with time zone` and must be UTC. Monetary values have explicit
+precision.
+
+Hangfire uses PostgreSQL storage in the dedicated ActionFlow database.

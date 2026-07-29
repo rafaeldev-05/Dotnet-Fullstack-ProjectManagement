@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\ActionFlow.Api\ActionFlow.Api.csproj" />
+    <ProjectReference Include="..\..\src\ActionFlow.Infrastructure\ActionFlow.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

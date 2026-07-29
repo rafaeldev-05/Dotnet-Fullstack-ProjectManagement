@@ -1,4 +1,4 @@
-# Modelo de dados
+# Data model
 
 ```mermaid
 erDiagram
@@ -12,4 +12,7 @@ erDiagram
  ActionPlan ||--o{ ActionPlanItem : contains
 ```
 
-Entidades operacionais incluem organização, auditoria temporal, soft delete e `RowVersion`.
+Operational entities include organization ownership, audit timestamps, soft
+delete, and a `uint Version` optimistic-concurrency token mapped to PostgreSQL
+`xmin`. Monetary values use explicit decimal precision, and timestamps are stored
+as UTC `timestamp with time zone`.

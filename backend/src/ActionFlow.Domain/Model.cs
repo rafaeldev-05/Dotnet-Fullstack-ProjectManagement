@@ -9,7 +9,7 @@ public abstract class Entity {
     public Guid? UpdatedBy { get; set; }
     public DateTime? DeletedAt { get; set; }
     public Guid? DeletedBy { get; set; }
-    public byte[] RowVersion { get; set; } = [];
+    public uint Version { get; private set; }
 }
 public enum ProjectStatus { Draft, Planned, Active, Suspended, Completed, Cancelled, Archived }
 public enum WorkItemStatus { Backlog, ToDo, InProgress, InReview, Done, Blocked, Cancelled }
