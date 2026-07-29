@@ -67,7 +67,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ActionPlanSet");
+                    b.ToTable("action_plans", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.ActionPlanItem", b =>
@@ -147,7 +147,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("ActionPlanId");
 
-                    b.ToTable("ActionPlanItems");
+                    b.ToTable("action_plan_items", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Attachment", b =>
@@ -211,7 +211,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Attachments");
+                    b.ToTable("attachments", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.AuditLog", b =>
@@ -273,7 +273,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("audit_logs", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.ChecklistItem", b =>
@@ -329,7 +329,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("WorkItemId");
 
-                    b.ToTable("ChecklistItems");
+                    b.ToTable("checklist_items", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Comment", b =>
@@ -384,7 +384,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("CommentSet");
+                    b.ToTable("comments", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.GeneratedReport", b =>
@@ -440,7 +440,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("GeneratedReports");
+                    b.ToTable("generated_reports", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.KanbanBoard", b =>
@@ -484,7 +484,7 @@ namespace ActionFlow.Infrastructure.Migrations
                     b.HasIndex("ProjectId")
                         .IsUnique();
 
-                    b.ToTable("KanbanBoards");
+                    b.ToTable("kanban_boards", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.KanbanColumn", b =>
@@ -540,7 +540,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("KanbanBoardId");
 
-                    b.ToTable("KanbanColumns");
+                    b.ToTable("kanban_columns", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.KanbanMovement", b =>
@@ -599,7 +599,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("KanbanMovements");
+                    b.ToTable("kanban_movements", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Notification", b =>
@@ -655,7 +655,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("NotificationSet");
+                    b.ToTable("notifications", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.NotificationPreference", b =>
@@ -706,7 +706,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("NotificationPreferences");
+                    b.ToTable("notification_preferences", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Organization", b =>
@@ -726,6 +726,9 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.Property<Guid?>("DeletedBy")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -752,7 +755,7 @@ namespace ActionFlow.Infrastructure.Migrations
                     b.HasIndex("Slug")
                         .IsUnique();
 
-                    b.ToTable("Organizations");
+                    b.ToTable("organizations", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.OrganizationMember", b =>
@@ -772,6 +775,9 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.Property<Guid?>("DeletedBy")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
 
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
@@ -800,7 +806,7 @@ namespace ActionFlow.Infrastructure.Migrations
                     b.HasIndex("OrganizationId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("OrganizationMembers");
+                    b.ToTable("organization_members", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Permission", b =>
@@ -839,7 +845,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Permissions");
+                    b.ToTable("permissions", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Project", b =>
@@ -911,7 +917,7 @@ namespace ActionFlow.Infrastructure.Migrations
                     b.HasIndex("OrganizationId", "Code")
                         .IsUnique();
 
-                    b.ToTable("ProjectSet");
+                    b.ToTable("projects", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.ProjectMember", b =>
@@ -962,7 +968,7 @@ namespace ActionFlow.Infrastructure.Migrations
                     b.HasIndex("ProjectId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("ProjectMembers");
+                    b.ToTable("project_members", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.ProjectMilestone", b =>
@@ -1010,7 +1016,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("ProjectMilestones");
+                    b.ToTable("project_milestones", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.RefreshToken", b =>
@@ -1061,7 +1067,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("refresh_tokens", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Role", b =>
@@ -1103,7 +1109,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Roles");
+                    b.ToTable("organization_roles", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.RolePermission", b =>
@@ -1147,7 +1153,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("RolePermissions");
+                    b.ToTable("role_permissions", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Tag", b =>
@@ -1193,7 +1199,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Tags");
+                    b.ToTable("tags", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.Team", b =>
@@ -1212,6 +1218,12 @@ namespace ActionFlow.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("LeaderId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Name")
@@ -1235,7 +1247,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Teams");
+                    b.ToTable("teams", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.TeamMember", b =>
@@ -1279,7 +1291,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("TeamMembers");
+                    b.ToTable("team_members", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.TimeEntry", b =>
@@ -1333,7 +1345,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("TimeEntries");
+                    b.ToTable("time_entries", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.UserRole", b =>
@@ -1377,7 +1389,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserRoles");
+                    b.ToTable("organization_user_roles", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.WorkItem", b =>
@@ -1467,7 +1479,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("ProjectId");
 
-                    b.ToTable("WorkItemSet");
+                    b.ToTable("work_items", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.WorkItemAssignee", b =>
@@ -1511,7 +1523,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("WorkItemAssignees");
+                    b.ToTable("work_item_assignees", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.WorkItemDependency", b =>
@@ -1557,7 +1569,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("DependsOnId");
 
-                    b.ToTable("WorkItemDependencies");
+                    b.ToTable("work_item_dependencies", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.WorkItemTag", b =>
@@ -1601,7 +1613,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("WorkItemTags");
+                    b.ToTable("work_item_tags", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Infrastructure.AppUser", b =>
@@ -1670,7 +1682,7 @@ namespace ActionFlow.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
-                    b.ToTable("AspNetUsers", (string)null);
+                    b.ToTable("users", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
@@ -1697,7 +1709,7 @@ namespace ActionFlow.Infrastructure.Migrations
                         .IsUnique()
                         .HasDatabaseName("RoleNameIndex");
 
-                    b.ToTable("AspNetRoles", (string)null);
+                    b.ToTable("identity_roles", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -1721,7 +1733,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("AspNetRoleClaims", (string)null);
+                    b.ToTable("role_claims", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -1745,7 +1757,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AspNetUserClaims", (string)null);
+                    b.ToTable("user_claims", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
@@ -1766,7 +1778,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AspNetUserLogins", (string)null);
+                    b.ToTable("user_logins", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserRole<System.Guid>", b =>
@@ -1781,7 +1793,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("AspNetUserRoles", (string)null);
+                    b.ToTable("identity_user_roles", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
@@ -1800,7 +1812,7 @@ namespace ActionFlow.Infrastructure.Migrations
 
                     b.HasKey("UserId", "LoginProvider", "Name");
 
-                    b.ToTable("AspNetUserTokens", (string)null);
+                    b.ToTable("user_tokens", (string)null);
                 });
 
             modelBuilder.Entity("ActionFlow.Domain.ActionPlanItem", b =>

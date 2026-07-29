@@ -6,6 +6,17 @@ namespace ActionFlow.Infrastructure;
 public static class Seed {
     public static async Task InitializeAsync(ActionFlowDbContext db, UserManager<AppUser> users, string password) {
         await db.Database.MigrateAsync();
+        foreach(var name in ActionFlow.Application.Permissions.All)
+            if(!await db.Permissions.AnyAsync(x=>x.Name==name))
+                db.Permissions.Add(new Permission{Name=name});
+        var demo=await db.Organizations.FirstOrDefaultAsync(x=>x.Slug=="actionflow-demo");
+        if(demo is not null) {
+            demo.IsActive=true;
+            var demoMembers=await db.OrganizationMembers.IgnoreQueryFilters()
+                .Where(x=>x.OrganizationId==demo.Id&&x.DeletedAt==null).ToListAsync();
+            demoMembers.ForEach(x=>x.IsActive=true);
+        }
+        await db.SaveChangesAsync();
         if (await db.Organizations.AnyAsync()) return;
         var org=new Organization{Name="ActionFlow Demo",Slug="actionflow-demo"}; db.Add(org);
         var user=new AppUser{Id=Guid.NewGuid(),UserName="admin@actionflow.local",Email="admin@actionflow.local",DisplayName="Administrador Demo",EmailConfirmed=true};

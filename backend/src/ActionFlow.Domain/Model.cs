@@ -18,13 +18,13 @@ public enum ActionPlanStatus { Draft, UnderReview, Approved, InProgress, Complet
 public enum ProjectHealth { Green, Yellow, Red }
 
 public sealed class DomainException(string message) : Exception(message);
-public sealed class Organization : Entity { public required string Name { get; set; } public string Slug { get; set; } = ""; }
-public sealed class OrganizationMember : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid UserId { get; set; } public string Role { get; set; } = "User"; }
+public sealed class Organization : Entity { public required string Name { get; set; } public string Slug { get; set; } = ""; public bool IsActive { get; set; } = true; }
+public sealed class OrganizationMember : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid UserId { get; set; } public string Role { get; set; } = "User"; public bool IsActive { get; set; } = true; }
 public sealed class Role : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public string Name { get; set; } = ""; }
 public sealed class Permission : Entity { public string Name { get; set; } = ""; }
 public sealed class RolePermission : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid RoleId { get; set; } public Guid PermissionId { get; set; } }
 public sealed class UserRole : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid UserId { get; set; } public Guid RoleId { get; set; } }
-public sealed class Team : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public string Name { get; set; } = ""; }
+public sealed class Team : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public string Name { get; set; } = ""; public bool IsActive { get; set; } = true; public Guid? LeaderId { get; set; } }
 public sealed class TeamMember : Entity, IOrganizationOwned { public Guid OrganizationId { get; set; } public Guid TeamId { get; set; } public Guid UserId { get; set; } }
 
 public sealed class Project : Entity, IOrganizationOwned {

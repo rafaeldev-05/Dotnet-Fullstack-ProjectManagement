@@ -20,7 +20,8 @@ builder.Services.AddControllers(); builder.Services.AddProblemDetails(); builder
 builder.Services.AddSignalR(); builder.Services.AddEndpointsApiExplorer(); builder.Services.AddSwaggerGen(o=>{o.SwaggerDoc("v1",new OpenApiInfo{Title="ActionFlow API",Version="v1"});o.AddSecurityDefinition("Bearer",new OpenApiSecurityScheme{Type=SecuritySchemeType.Http,Scheme="bearer",BearerFormat="JWT"});});
 var key=builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is required.");
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o=>{o.TokenValidationParameters=new(){ValidateIssuer=true,ValidateAudience=true,ValidateLifetime=true,ValidateIssuerSigningKey=true,ValidIssuer="ActionFlow",ValidAudience="ActionFlow.Web",IssuerSigningKey=new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key))};o.Events=new(){OnMessageReceived=c=>{var token=c.Request.Query["access_token"];if(!string.IsNullOrEmpty(token)&&c.HttpContext.Request.Path.StartsWithSegments("/hubs"))c.Token=token;return Task.CompletedTask;}};});
-builder.Services.AddAuthorization(); builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins(builder.Configuration["Cors:Origin"]??"http://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler,PermissionHandler>();
+builder.Services.AddAuthorization(options=>{foreach(var permission in Permissions.All)options.AddPolicy(permission,p=>p.AddRequirements(new PermissionRequirement(permission)));}); builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins(builder.Configuration["Cors:Origin"]??"http://localhost:5173").AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 builder.Services.AddRateLimiter(o=>o.AddFixedWindowLimiter("api",x=>{x.PermitLimit=100;x.Window=TimeSpan.FromMinutes(1);}));
 builder.Services.AddHangfire(x=>x.UsePostgreSqlStorage(o=>o.UseNpgsqlConnection(connection))); builder.Services.AddHangfireServer();
 var app=builder.Build();
@@ -35,7 +36,21 @@ app.UseExceptionHandler(); app.Use(async (context, next) => {
             detail:"The resource was modified by another request. Reload it and retry.")
             .ExecuteAsync(context);
     }
-}); app.UseSerilogRequestLogging(); app.UseCors(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization();
+}); app.UseSerilogRequestLogging(); app.UseCors(); app.UseRateLimiter(); app.UseAuthentication();
+app.Use(async (context, next) => {
+    if (context.User.Identity?.IsAuthenticated == true) {
+        var userValue=context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var organizationValue=context.User.FindFirst("org")?.Value;
+        if (!Guid.TryParse(userValue,out var userId) || !Guid.TryParse(organizationValue,out var organizationId)
+            || !await context.RequestServices.GetRequiredService<IOrganizationAccessValidator>()
+                .HasActiveMembershipAsync(userId,organizationId,context.RequestAborted)) {
+            context.Response.StatusCode=StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+    await next();
+});
+app.UseAuthorization();
 app.Use(async(ctx,next)=>{ctx.Response.Headers["X-Content-Type-Options"]="nosniff";ctx.Response.Headers["X-Frame-Options"]="DENY";await next();});
 app.UseSwagger(); app.UseSwaggerUI(); app.MapControllers().RequireRateLimiting("api"); app.MapHealthChecks("/health");
 app.MapHub<UpdatesHub>("/hubs/updates"); app.MapHangfireDashboard("/hangfire",new DashboardOptions{Authorization=[new LocalDashboardAuthorization()]});

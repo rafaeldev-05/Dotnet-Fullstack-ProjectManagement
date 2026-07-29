@@ -39,6 +39,15 @@ The backend follows Clean Architecture principles:
 
 Organization isolation is implemented through the `org` JWT claim and Entity Framework query filters. Refresh tokens are stored as SHA-256 hashes and are rotated or revoked by the authentication endpoints.
 
+Every authenticated request revalidates that the user and organization are
+active and that the user still has an active membership. Changing organizations
+uses `POST /api/v1/auth/switch-organization`; a client-provided identifier alone
+never grants access. Permission policies cover the organization roles
+Administrator, PMO, User, and Auditor.
+
+PostgreSQL tables use explicit plural snake_case names. Optimistic concurrency
+uses the PostgreSQL `xmin` system column through the API/domain `Version` value.
+
 ## Project structure
 
 ```text
@@ -142,6 +151,8 @@ Implemented or partially implemented:
 
 - JWT login, refresh-token rotation, and logout
 - Organization-aware data access
+- Active membership validation and secure organization switching
+- Permission definitions and organization-role policy evaluation
 - Project listing, creation, details, and status transitions
 - Work-item listing, creation, and Kanban movement
 - Dashboard indicators
@@ -163,7 +174,7 @@ Still planned or incomplete:
 - PDF and Excel reports
 - Automated audit logging
 - Real background jobs and asynchronous reports
-- Comprehensive integration and architecture tests
+- Comprehensive HTTP integration coverage
 - Validated Entity Framework migrations
 - End-to-end container and workflow validation
 

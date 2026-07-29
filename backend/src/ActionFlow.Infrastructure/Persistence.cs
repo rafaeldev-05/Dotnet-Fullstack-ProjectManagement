@@ -15,7 +15,7 @@ public sealed class CurrentOrganization(IHttpContextAccessor accessor) : ICurren
 }
 public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> options, ICurrentOrganization current) : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options), IActionFlowDb {
     public DbSet<Organization> Organizations => Set<Organization>(); public DbSet<OrganizationMember> OrganizationMembers => Set<OrganizationMember>();
-    public DbSet<Role> Roles => Set<Role>(); public DbSet<Permission> Permissions => Set<Permission>(); public DbSet<RolePermission> RolePermissions => Set<RolePermission>(); public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public new DbSet<Role> Roles => Set<Role>(); public DbSet<Permission> Permissions => Set<Permission>(); public DbSet<RolePermission> RolePermissions => Set<RolePermission>(); public new DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<Team> Teams => Set<Team>(); public DbSet<TeamMember> TeamMembers => Set<TeamMember>();
     public DbSet<Project> ProjectSet => Set<Project>(); public IQueryable<Project> Projects => ProjectSet;
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>(); public DbSet<ProjectMilestone> ProjectMilestones => Set<ProjectMilestone>();
@@ -31,9 +31,46 @@ public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> op
     public DbSet<Notification> NotificationSet => Set<Notification>(); public IQueryable<Notification> Notifications => NotificationSet;
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>(); public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>(); public DbSet<GeneratedReport> GeneratedReports => Set<GeneratedReport>();
-    public void Add<T>(T entity) where T:class => Set<T>().Add(entity);
+    public new void Add<T>(T entity) where T:class => Set<T>().Add(entity);
     protected override void OnModelCreating(ModelBuilder b) {
         base.OnModelCreating(b);
+        b.Entity<AppUser>().ToTable("users");
+        b.Entity<IdentityRole<Guid>>().ToTable("identity_roles");
+        b.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims");
+        b.Entity<IdentityUserLogin<Guid>>().ToTable("user_logins");
+        b.Entity<IdentityUserRole<Guid>>().ToTable("identity_user_roles");
+        b.Entity<IdentityUserToken<Guid>>().ToTable("user_tokens");
+        b.Entity<IdentityRoleClaim<Guid>>().ToTable("role_claims");
+        b.Entity<Organization>().ToTable("organizations");
+        b.Entity<OrganizationMember>().ToTable("organization_members");
+        b.Entity<Role>().ToTable("organization_roles");
+        b.Entity<Permission>().ToTable("permissions");
+        b.Entity<RolePermission>().ToTable("role_permissions");
+        b.Entity<UserRole>().ToTable("organization_user_roles");
+        b.Entity<Team>().ToTable("teams");
+        b.Entity<TeamMember>().ToTable("team_members");
+        b.Entity<Project>().ToTable("projects");
+        b.Entity<ProjectMember>().ToTable("project_members");
+        b.Entity<ProjectMilestone>().ToTable("project_milestones");
+        b.Entity<WorkItem>().ToTable("work_items");
+        b.Entity<WorkItemAssignee>().ToTable("work_item_assignees");
+        b.Entity<WorkItemDependency>().ToTable("work_item_dependencies");
+        b.Entity<ChecklistItem>().ToTable("checklist_items");
+        b.Entity<TimeEntry>().ToTable("time_entries");
+        b.Entity<Tag>().ToTable("tags");
+        b.Entity<WorkItemTag>().ToTable("work_item_tags");
+        b.Entity<KanbanBoard>().ToTable("kanban_boards");
+        b.Entity<KanbanColumn>().ToTable("kanban_columns");
+        b.Entity<KanbanMovement>().ToTable("kanban_movements");
+        b.Entity<ActionPlan>().ToTable("action_plans");
+        b.Entity<ActionPlanItem>().ToTable("action_plan_items");
+        b.Entity<Comment>().ToTable("comments");
+        b.Entity<Attachment>().ToTable("attachments");
+        b.Entity<Notification>().ToTable("notifications");
+        b.Entity<NotificationPreference>().ToTable("notification_preferences");
+        b.Entity<RefreshToken>().ToTable("refresh_tokens");
+        b.Entity<AuditLog>().ToTable("audit_logs");
+        b.Entity<GeneratedReport>().ToTable("generated_reports");
         var entityTypes = typeof(Entity).Assembly.GetTypes().Where(t => !t.IsAbstract && typeof(Entity).IsAssignableFrom(t)).ToArray();
         var owned = entityTypes.Where(t => typeof(IOrganizationOwned).IsAssignableFrom(t));
         foreach (var type in owned) {
@@ -66,8 +103,12 @@ public sealed class ActionFlowDbContext(DbContextOptions<ActionFlowDbContext> op
 public static class DependencyInjection {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connection) {
         services.AddHttpContextAccessor(); services.AddScoped<ICurrentOrganization,CurrentOrganization>();
-        services.AddDbContext<ActionFlowDbContext>(o=>o.UseNpgsql(connection, x=>x.MigrationsAssembly(typeof(ActionFlowDbContext).Assembly.FullName)));
+        services.AddDbContext<ActionFlowDbContext>(o=>o
+            .UseNpgsql(connection, x=>x.MigrationsAssembly(typeof(ActionFlowDbContext).Assembly.FullName)));
         services.AddScoped<IActionFlowDb>(x=>x.GetRequiredService<ActionFlowDbContext>());
+        services.AddScoped<IAuthService,AuthService>();
+        services.AddScoped<IOrganizationAccessValidator,OrganizationAccessValidator>();
+        services.AddScoped<IPermissionEvaluator,PermissionEvaluator>();
         services.AddIdentityCore<AppUser>(o=>{o.Password.RequiredLength=8;o.Lockout.MaxFailedAccessAttempts=5;o.User.RequireUniqueEmail=true;})
             .AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<ActionFlowDbContext>().AddSignInManager().AddDefaultTokenProviders();
         return services;

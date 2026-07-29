@@ -48,6 +48,11 @@ Docker Desktop is not running and its WSL data disk occupies approximately
 | Security and observability | Partial | JWT validation, CORS, rate limiting, headers, Serilog, and Problem Details are initial. Correlation IDs, database health, safe exception mapping, upload security, and protected production Hangfire access are incomplete. |
 | Unit tests | Partial | Four domain tests exist. Required rule coverage is missing. |
 | Integration tests | Partial | Two real PostgreSQL tests cover tenant isolation and `xmin` concurrency; broader API coverage is still missing. |
+| Architecture tests | Complete for current boundaries | Eight reflection-based tests enforce project references, framework independence, DTO safety, thin controller dependencies, and absence of concrete DbContext in controllers. |
+| Table naming | Complete | `NormalizePostgreSqlTableNames` renamed all modeled tables to plural snake_case without recreating tables or losing seed data. |
+| Organization context | Partial | Active organization and membership are revalidated per authenticated request; secure token-based switching is implemented. Broader HTTP isolation coverage is pending. |
+| Permission authorization | Partial | All required permission constants, policies, handler, role evaluator, seed definitions, and project endpoint policies exist. Project-role resource evaluation remains pending. |
+| Authentication hardening | Partial | Authentication is delegated to Infrastructure, rotation links replacement tokens, replay revokes active sessions, and revoke-all/switch endpoints exist. Password change/recovery and full HTTP tests remain pending. |
 | Architecture tests | Missing | Only an empty template test exists. |
 | Docker backend | Partial | A dedicated PostgreSQL service, API, and Worker are declared. Full runtime validation is pending. |
 | GitHub readiness | Partial | Basic ignore rules exist. `.gitattributes`, `.editorconfig`, CI, Dependabot, contribution, and security files are missing. |
